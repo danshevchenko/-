@@ -1,0 +1,75 @@
+def setup_style(root):
+    style = ttk.Style(root)
+    style.configure("Title.TLabel", font=("Times New Roman", 16, "bold"), foreground="#68247d")
+    style.configure("TButton", padding=(7,4))
+
+
+def window(root, title, form):
+    child = tk.Toplevel(root)
+    child.title(title)
+    child.resizable(False, False)
+    child.option_add("*Font", ("Segoe UI", 10))
+    return form(child)
+
+
+def self_test():
+    root = tk.Tk()
+    root.withdraw()
+    setup_style(root)
+    profile = window(root, "Анкета студента", Profile)
+    currency = window(root, "Обмін валюти", Currency)
+    miles = window(root, "Милі та кілометри", Miles)
+    root.update_idletasks()
+    assert profile.visible_photo is None
+    assert tuple(button.cget("text") for button in profile.photo_buttons) == PHOTOS
+    for index in (2, 0, 1, 2):
+        profile.photo_buttons[index].invoke()
+        root.update_idletasks()
+        assert profile.visible_photo == index
+        assert [i for i, frame in enumerate(profile.frames) if frame.winfo_manager() == "place"] == [index]
+    currency.run()
+    assert currency.result.get() == "104.00"
+    currency.toggle()
+    currency.run()
+    assert currency.result.get() == "100.00" and currency.arrow.get() == "←"
+    currency.clear()
+    assert not currency.amount.get() and not currency.result.get() and currency.buy.get() == "5"
+    assert number("5,2", "Курс", True) == Decimal("5.2")
+    for invalid in ("-1", "NaN", "abc", ""):
+        try:
+            number(invalid, "Сума")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(invalid)
+    miles.run()
+    assert miles.result.get() == "1.609344"
+    miles.kind.set("nautical")
+    miles.run()
+    assert miles.result.get() == "1.852"
+    miles.amount.set("1,852")
+    miles.mode.set("to_miles")
+    miles.sync()
+    miles.run()
+    assert miles.result.get() == "1"
+    root.destroy()
+    print("OK: 3 real Tk forms, photos, rates, validation, clear, distance and reverse.")
+
+
+def main():
+    root = tk.Tk()
+    root.title("Лабораторна робота № 8 • ООП")
+    root.resizable(False, False)
+    root.option_add("*Font", ("Segoe UI", 10))
+    setup_style(root)
+    box = ttk.Frame(root, padding=22)
+    box.pack()
+    ttk.Label(box, text="Віконний інтерфейс", style="Title.TLabel").pack(anchor="w", pady=(0,5))
+    ttk.Label(box, text="Шевченко Данило Петрович • Ік-52").pack(anchor="w", pady=(0,12))
+    for title, form in (("Анкета студента", Profile), ("Обмін валюти", Currency), ("Милі та кілометри", Miles)):
+        ttk.Button(box, text=title, command=lambda t=title, f=form: window(root, t, f)).pack(fill="x", pady=3)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    self_test() if "--self-test" in sys.argv else main()
